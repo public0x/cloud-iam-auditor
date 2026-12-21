@@ -105,6 +105,36 @@ def collect_iam_policy_inventory(iam: Any) -> list[dict[str, Any]]:
     return records
 
 
+def collect_role_trust_policies(iam: Any) -> list[dict[str, Any]]:
+    """Collect trust policies from IAM roles without changing role configuration."""
+    records: list[dict[str, Any]] = []
+    for role in _pages(iam, "list_roles", "Roles"):
+        role_name = role.get("RoleName")
+        if not role_name:
+            continue
+        response = iam.get_role(RoleName=role_name)
+        role_data = response.get("Role", {})
+        records.append(
+            {
+                "role_name": role_name,
+                "arn": role_data.get("Arn", role.get("Arn", "")),
+                "document": role_data.get("AssumeRolePolicyDocument"),
+            }
+        )
+    return records
+
+
+def _collect_password_policy(iam: Any) -> dict[str, Any] | None:
+    """Return the account password policy, or None when no custom policy exists."""
+    try:
+        return iam.get_account_password_policy().get("PasswordPolicy", {})
+    except ClientError as exc:
+        error = exc.response.get("Error", {})
+        if error.get("Code") == "NoSuchEntity":
+            return None
+        raise
+
+
 def collect_iam_inventory(session: boto3.Session | None = None) -> dict[str, Any]:
     """Collect read-only identity, MFA, access-key, and policy inventory."""
     active_session = session or boto3.Session()
@@ -140,16 +170,19 @@ def collect_iam_inventory(session: boto3.Session | None = None) -> dict[str, Any
         "account_id": identity.get("Account", ""),
         "caller_arn": identity.get("Arn", ""),
         "account_summary": summary,
+        "account_password_policy": _collect_password_policy(iam),
         "users": users,
         "user_mfa_devices": user_mfa,
         "user_access_keys": user_access_keys,
         "policy_documents": collect_iam_policy_inventory(iam),
+        "role_trust_policies": collect_role_trust_policies(iam),
     }
 
 
 __all__ = [
     "collect_iam_inventory",
     "collect_iam_policy_inventory",
+    "collect_role_trust_policies",
     "BotoCoreError",
     "ClientError",
 ]
