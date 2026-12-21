@@ -20,6 +20,8 @@ from cloud_iam_auditor.guardduty_collector import collect_guardduty_inventory
 from cloud_iam_auditor.guardduty_rules import evaluate_guardduty_checks
 from cloud_iam_auditor.policy_rules import evaluate_policy_checks
 from cloud_iam_auditor.privilege_rules import evaluate_privilege_escalation_checks
+from cloud_iam_auditor.region_discovery import discover_enabled_regions
+from cloud_iam_auditor.reports import render_report
 from cloud_iam_auditor.rules import evaluate_identity_checks
 from cloud_iam_auditor.security_rules import (
     evaluate_password_policy_checks,
@@ -37,11 +39,27 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     parser.add_argument("--profile", help="AWS CLI profile name (optional).")
-    parser.add_argument(
+    region_group = parser.add_mutually_exclusive_group()
+    region_group.add_argument(
         "--region",
         help="AWS region to audit (defaults to the AWS session region, then us-east-1).",
     )
-    parser.add_argument("--json", action="store_true", help="Print findings as JSON.")
+    region_group.add_argument(
+        "--all-regions",
+        action="store_true",
+        help="Audit every enabled region in the current AWS partition.",
+    )
+    parser.add_argument(
+        "--format",
+        choices=("text", "json", "csv", "sarif"),
+        default="text",
+        help="Report format (default: text).",
+    )
+    parser.add_argument(
+        "--json",
+        action="store_true",
+        help="Deprecated alias for --format json.",
+    )
     return parser
 
 
@@ -50,7 +68,7 @@ def _render_text(findings: list[Any], account_id: str, region: str) -> str:
     lines = [
         "Cloud IAM Auditor",
         f"Account: {account_id or 'unknown'}",
-        f"AWS region: {region}",
+        f"AWS region(s): {region}",
         f"Findings: {len(findings)}",
         "",
     ]
@@ -79,45 +97,62 @@ def main() -> int:
             profile_name=args.profile,
             region_name=args.region,
         )
+        if args.all_regions:
+            audited_regions = discover_enabled_regions(session)
+            if not audited_regions:
+                print("AWS audit failed: no enabled AWS regions were discovered.", file=sys.stderr)
+                return 2
+        else:
+            audited_regions = [args.region or session.region_name or "us-east-1"]
+
         inventory = collect_iam_inventory(session)
-        cloudtrail_inventory = collect_cloudtrail_inventory(session, region=args.region)
-        guardduty_inventory = collect_guardduty_inventory(session, region=args.region)
-        config_inventory = collect_config_inventory(session, region=args.region)
-        securityhub_inventory = collect_securityhub_inventory(session, region=args.region)
-        access_analyzer_inventory = collect_access_analyzer_inventory(session, region=args.region)
         findings = evaluate_identity_checks(inventory)
         findings.extend(evaluate_policy_checks(inventory))
         findings.extend(evaluate_password_policy_checks(inventory))
         findings.extend(evaluate_role_trust_policy_checks(inventory))
         findings.extend(evaluate_privilege_escalation_checks(inventory))
-        findings.extend(evaluate_cloudtrail_checks(cloudtrail_inventory))
-        findings.extend(evaluate_guardduty_checks(guardduty_inventory))
-        findings.extend(evaluate_config_checks(config_inventory))
-        findings.extend(evaluate_securityhub_checks(securityhub_inventory))
-        findings.extend(evaluate_access_analyzer_checks(access_analyzer_inventory))
+
+        for region in audited_regions:
+            cloudtrail_inventory = collect_cloudtrail_inventory(session, region=region)
+            guardduty_inventory = collect_guardduty_inventory(session, region=region)
+            config_inventory = collect_config_inventory(session, region=region)
+            securityhub_inventory = collect_securityhub_inventory(session, region=region)
+            access_analyzer_inventory = collect_access_analyzer_inventory(session, region=region)
+            findings.extend(evaluate_cloudtrail_checks(cloudtrail_inventory))
+            findings.extend(evaluate_guardduty_checks(guardduty_inventory))
+            findings.extend(evaluate_config_checks(config_inventory))
+            findings.extend(evaluate_securityhub_checks(securityhub_inventory))
+            findings.extend(evaluate_access_analyzer_checks(access_analyzer_inventory))
     except (BotoCoreError, ClientError) as exc:
         print(f"AWS audit failed: {exc}", file=sys.stderr)
         return 2
 
-    if args.json:
-        report = {
-            "account_id": inventory.get("account_id", ""),
-            "caller_arn": inventory.get("caller_arn", ""),
-            "cloudtrail_region": cloudtrail_inventory["region"],
-            "guardduty_region": guardduty_inventory["region"],
-            "config_region": config_inventory["region"],
-            "securityhub_region": securityhub_inventory["region"],
-            "access_analyzer_region": access_analyzer_inventory["region"],
-            "findings": [finding.to_dict() for finding in findings],
-        }
-        print(json.dumps(report, indent=2, sort_keys=True))
-    else:
-        print(
-            _render_text(
-                findings,
-                inventory.get("account_id", ""),
-                cloudtrail_inventory["region"],
-            )
+    region_display = ", ".join(audited_regions)
+    metadata = {
+        "tool": "Cloud IAM Auditor",
+        "version": __version__,
+        "account_id": inventory.get("account_id", ""),
+        "caller_arn": inventory.get("caller_arn", ""),
+        "regions": {
+            "cloudtrail": audited_regions,
+            "guardduty": audited_regions,
+            "config": audited_regions,
+            "securityhub": audited_regions,
+            "access_analyzer": audited_regions,
+        },
+    }
+    output_format = "json" if args.json else args.format
+    text_report = _render_text(
+        findings,
+        inventory.get("account_id", ""),
+        region_display,
+    )
+    print(
+        render_report(
+            findings,
+            output_format,
+            metadata,
+            text_report=text_report,
         )
-
+    )
     return 1 if findings else 0
