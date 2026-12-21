@@ -30,7 +30,10 @@ Cloud IAM Auditor identifies potentially risky IAM configurations and provides r
 | GD002 | GuardDuty detector is not enabled | High |
 | CFG001 | No AWS Config configuration recorder is present | High |
 | CFG002 | AWS Config recorder is not recording | High |
-| CFG003 | No AWS Config delivery channel is configured | High |\n| SH001 | AWS Security Hub is not enabled in the audited region | High |\n| SH002 | No Security Hub security standards are subscribed | High |\n| SH003 | Security Hub standard subscription is not ready | High |
+| CFG003 | No AWS Config delivery channel is configured | High |
+| SH001 | AWS Security Hub is not enabled in the audited region | High |
+| SH002 | No Security Hub security standards are subscribed | High |
+| SH003 | Security Hub standard subscription is not ready | High |
 
 Policy analysis covers identity policies attached to IAM users, groups, and roles, including inline policies and default versions of attached managed policies. Checks focus on unconditional Allow statements. Statements with Condition, NotAction, or NotResource are skipped rather than interpreted approximately.
 
@@ -96,7 +99,8 @@ Exit code 0 means no currently implemented checks reported findings, 1 means fin
 | IAM | iam:GetPolicy, iam:GetPolicyVersion | Read attached managed policy documents |
 | CloudTrail | cloudtrail:DescribeTrails, cloudtrail:GetTrailStatus | Inspect trails and logging status in the selected region |
 | GuardDuty | guardduty:ListDetectors, guardduty:GetDetector | Inspect detector presence and enabled state in the selected region |
-| AWS Config | config:DescribeConfigurationRecorders, config:DescribeConfigurationRecorderStatus, config:DescribeDeliveryChannels | Inspect recorder, recording status, and delivery-channel presence in the selected region |\n| Security Hub | securityhub:DescribeHub, securityhub:GetEnabledStandards | Inspect hub enablement and standards subscription status in the selected region |
+| AWS Config | config:DescribeConfigurationRecorders, config:DescribeConfigurationRecorderStatus, config:DescribeDeliveryChannels | Inspect recorder, recording status, and delivery-channel presence in the selected region |
+| Security Hub | securityhub:DescribeHub, securityhub:GetEnabledStandards | Inspect hub enablement and standards subscription status in the selected region |
 
 No create, update, attach, detach, delete, or remediation actions are used. The tool does not attempt exploitation, privilege escalation, or credential validation.
 
@@ -121,7 +125,8 @@ Tests use mocked AWS responses and do not require live AWS credentials.
 - [x] Password policy and role trust-policy checks
 - [x] Regional CloudTrail trail, logging, and log-file validation checks
 - [x] Regional GuardDuty detector presence and enabled-state checks
-- [x] Regional AWS Config recorder, recording-status, and delivery-channel checks\n- [x] Regional Security Hub enablement and standards subscription checks
+- [x] Regional AWS Config recorder, recording-status, and delivery-channel checks
+- [x] Regional Security Hub enablement and standards subscription checks
 - [ ] Additional report formats and release packaging
 - [ ] Evaluate other cloud providers after the AWS foundation is reliable
 
