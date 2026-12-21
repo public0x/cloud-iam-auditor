@@ -122,6 +122,18 @@ cloud-iam-auditor --profile security-audit --format sarif > audit.sarif
 
 No create, update, attach, detach, delete, or remediation actions are used. The tool does not attempt exploitation, privilege escalation, or credential validation.
 
+## Building a release
+
+Build distributions locally with:
+
+~~~bash
+python -m pip install --upgrade build twine
+python -m build
+python -m twine check dist/*
+~~~
+
+Pushing a version tag such as `v0.1.0` triggers the release workflow. It builds and validates the source distribution and wheel, then creates a **draft** GitHub Release with both files attached. Review the draft and publish it manually. The workflow does not publish to PyPI.
+
 ## Development and tests
 
 ~~~bash
@@ -147,7 +159,7 @@ Tests use mocked AWS responses and do not require live AWS credentials.
 - [x] Regional Security Hub enablement and standards subscription checks
 - [x] Regional IAM Access Analyzer external-access findings
 - [x] Additional report formats (JSON, CSV, SARIF 2.1.0)
-- [ ] Release packaging and automated publishing
+- [x] Release packaging and draft GitHub releases
 - [ ] Evaluate other cloud providers after the AWS foundation is reliable
 
 ## Safety

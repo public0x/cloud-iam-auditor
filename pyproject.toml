@@ -5,12 +5,31 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "cloud-iam-auditor"
 version = "0.1.0"
-description = "Read-only AWS IAM security auditing tool"
+description = "Read-only AWS cloud security auditing tool with IAM and regional service checks"
+keywords = ["aws", "iam", "cloud-security", "security-audit", "read-only"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Information Technology",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Security",
+]
+
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
     "boto3>=1.34,<2",
 ]
+
+[project.urls]
+Homepage = "https://github.com/public0x/cloud-iam-auditor"
+Repository = "https://github.com/public0x/cloud-iam-auditor"
+Issues = "https://github.com/public0x/cloud-iam-auditor/issues"
 
 [project.optional-dependencies]
 dev = [
@@ -20,6 +39,9 @@ dev = [
 
 [project.scripts]
 cloud-iam-auditor = "cloud_iam_auditor.cli:main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
 
 [tool.setuptools.packages.find]
 where = ["src"]
