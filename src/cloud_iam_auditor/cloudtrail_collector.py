@@ -31,6 +31,7 @@ def collect_cloudtrail_inventory(
 
     records: list[dict[str, Any]] = []
     for trail in trails:
+        trail_name = trail.get("Name") or trail.get("TrailARN") or "unknown trail"
         trail_arn = trail.get("TrailARN") or trail_name
         status = client.get_trail_status(Name=trail_arn)
         records.append({"trail": trail, "status": status})
