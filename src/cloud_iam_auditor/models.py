@@ -1,11 +1,11 @@
 """Shared data models used by audit rules and report renderers."""
 
 from dataclasses import asdict, dataclass, field
-from enum import StrEnum
+from enum import Enum
 from typing import Any
 
 
-class Severity(StrEnum):
+class Severity(str, Enum):
     """Normalized finding severity."""
 
     INFO = "INFO"
