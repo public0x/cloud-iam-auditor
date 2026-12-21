@@ -23,6 +23,8 @@ from cloud_iam_auditor.security_rules import (
     evaluate_password_policy_checks,
     evaluate_role_trust_policy_checks,
 )
+from cloud_iam_auditor.securityhub_collector import collect_securityhub_inventory
+from cloud_iam_auditor.securityhub_rules import evaluate_securityhub_checks
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -79,6 +81,7 @@ def main() -> int:
         cloudtrail_inventory = collect_cloudtrail_inventory(session, region=args.region)
         guardduty_inventory = collect_guardduty_inventory(session, region=args.region)
         config_inventory = collect_config_inventory(session, region=args.region)
+        securityhub_inventory = collect_securityhub_inventory(session, region=args.region)
         findings = evaluate_identity_checks(inventory)
         findings.extend(evaluate_policy_checks(inventory))
         findings.extend(evaluate_password_policy_checks(inventory))
@@ -87,6 +90,7 @@ def main() -> int:
         findings.extend(evaluate_cloudtrail_checks(cloudtrail_inventory))
         findings.extend(evaluate_guardduty_checks(guardduty_inventory))
         findings.extend(evaluate_config_checks(config_inventory))
+        findings.extend(evaluate_securityhub_checks(securityhub_inventory))
     except (BotoCoreError, ClientError) as exc:
         print(f"AWS audit failed: {exc}", file=sys.stderr)
         return 2
@@ -98,6 +102,7 @@ def main() -> int:
             "cloudtrail_region": cloudtrail_inventory["region"],
             "guardduty_region": guardduty_inventory["region"],
             "config_region": config_inventory["region"],
+            "securityhub_region": securityhub_inventory["region"],
             "findings": [finding.to_dict() for finding in findings],
         }
         print(json.dumps(report, indent=2, sort_keys=True))
