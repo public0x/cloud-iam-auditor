@@ -77,17 +77,32 @@ Never paste access keys into the application or commit credentials to the reposi
 aws configure --profile security-audit
 aws sts get-caller-identity --profile security-audit
 cloud-iam-auditor --profile security-audit
-cloud-iam-auditor --profile security-audit --json
+cloud-iam-auditor --profile security-audit --format json
+cloud-iam-auditor --profile security-audit --format csv
+cloud-iam-auditor --profile security-audit --format sarif
+cloud-iam-auditor --profile security-audit --all-regions --format json
 ~~~
 
-Optional region override: --region ap-southeast-1.
+Optional region override: `--region ap-southeast-1`. Use `--all-regions` to discover and audit every enabled region in the current AWS partition. Region discovery excludes regions that are not opted in. IAM account-level checks run once; CloudTrail, GuardDuty, AWS Config, Security Hub, and Access Analyzer checks run in each discovered region. The all-region mode requires `ec2:DescribeRegions`.
 
 Exit code 0 means no currently implemented checks reported findings, 1 means findings are present, and 2 means the audit could not complete. A zero exit code does not mean the account is fully secure.
+
+## Report formats
+
+The CLI supports terminal text (default), JSON, CSV, and SARIF 2.1.0 output. JSON includes account identity and the selected region for each regional service check. CSV emits one row per finding with evidence encoded as JSON. SARIF is suitable for ingestion by compatible security and code-scanning platforms. The legacy `--json` flag remains available as an alias for `--format json`.
+
+~~~bash
+cloud-iam-auditor --profile security-audit --format text
+cloud-iam-auditor --profile security-audit --format json > audit.json
+cloud-iam-auditor --profile security-audit --format csv > audit.csv
+cloud-iam-auditor --profile security-audit --format sarif > audit.sarif
+~~~
 
 ## Read-only AWS permissions
 
 | Service | Actions | Purpose |
 | --- | --- | --- |
+| EC2 | ec2:DescribeRegions | Discover enabled AWS regions for `--all-regions` |
 | STS | sts:GetCallerIdentity | Identify account and caller |
 | IAM | iam:GetAccountSummary, iam:ListUsers, iam:ListMFADevices | Root MFA and user MFA checks |
 | IAM | iam:GetAccountPasswordPolicy | Account password policy settings |
@@ -143,9 +158,8 @@ Tests use mocked AWS responses and do not require live AWS credentials.
 - [x] Regional AWS Config recorder, recording-status, and delivery-channel checks
 - [x] Regional Security Hub enablement and standards subscription checks
 - [x] Regional IAM Access Analyzer external-access findings
-- [ ] Additional report formats
-- [ ] Additional report formats and release packaging
-- [x] Build distributions and create draft GitHub releases
+- [x] Additional report formats (JSON, CSV, SARIF 2.1.0)
+- [x] Release packaging and draft GitHub releases
 - [ ] Evaluate other cloud providers after the AWS foundation is reliable
 
 ## Safety
