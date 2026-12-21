@@ -90,7 +90,8 @@ Exit code 0 means no currently implemented checks reported findings, 1 means fin
 | --- | --- | --- |
 | STS | sts:GetCallerIdentity | Identify account and caller |
 | IAM | iam:GetAccountSummary, iam:ListUsers, iam:ListMFADevices | Root MFA and user MFA checks |
-| IAM | iam:GetAccountPasswordPolicy | Account password policy settings |\n| IAM | iam:GetLoginProfile | Check whether an IAM user has a console login profile and inspect its creation metadata |
+| IAM | iam:GetAccountPasswordPolicy | Account password policy settings |
+| IAM | iam:GetLoginProfile | Check whether an IAM user has a console login profile and inspect its creation metadata |
 | IAM | iam:GetRole | Role trust policy documents |
 | IAM | iam:ListAccessKeys, iam:GetAccessKeyLastUsed | Access-key metadata |
 | IAM | iam:ListGroups, iam:ListRoles | Enumerate groups and roles |
