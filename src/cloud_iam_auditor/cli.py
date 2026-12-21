@@ -1,6 +1,7 @@
 """Command-line interface for Cloud IAM Auditor."""
 
 import argparse
+import json
 import sys
 from typing import Any
 
@@ -73,7 +74,7 @@ def _render_text(findings: list[Any], account_id: str, region: str) -> str:
                 f"[{finding.severity.value}] {finding.rule_id} - {finding.title}",
                 f"  Resource: {finding.resource}",
                 f"  Why: {finding.description}",
-                f"  Evidence: {__import__('json').dumps(finding.evidence, sort_keys=True)}",
+                f"  Evidence: {json.dumps(finding.evidence, sort_keys=True)}",
                 f"  Remediation: {finding.remediation}",
                 "",
             ]
