@@ -68,7 +68,10 @@ def evaluate_identity_checks(
             )
         )
 
-    if "AccountSigningCertificatesPresent" in summary and int(summary["AccountSigningCertificatesPresent"]) > 0:
+    if (
+        "AccountSigningCertificatesPresent" in summary
+        and int(summary["AccountSigningCertificatesPresent"]) > 0
+    ):
         findings.append(
             Finding(
                 rule_id="IAM012",
