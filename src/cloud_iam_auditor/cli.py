@@ -19,12 +19,12 @@ from cloud_iam_auditor.guardduty_rules import evaluate_guardduty_checks
 from cloud_iam_auditor.policy_rules import evaluate_policy_checks
 from cloud_iam_auditor.privilege_rules import evaluate_privilege_escalation_checks
 from cloud_iam_auditor.rules import evaluate_identity_checks
-from cloud_iam_auditor.securityhub_collector import collect_securityhub_inventory
-from cloud_iam_auditor.securityhub_rules import evaluate_securityhub_checks
 from cloud_iam_auditor.security_rules import (
     evaluate_password_policy_checks,
     evaluate_role_trust_policy_checks,
 )
+from cloud_iam_auditor.securityhub_collector import collect_securityhub_inventory
+from cloud_iam_auditor.securityhub_rules import evaluate_securityhub_checks
 
 
 def build_parser() -> argparse.ArgumentParser:
