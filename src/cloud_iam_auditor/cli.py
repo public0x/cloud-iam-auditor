@@ -1,7 +1,6 @@
 """Command-line interface for Cloud IAM Auditor."""
 
 import argparse
-import json
 import sys
 from typing import Any
 
@@ -20,6 +19,7 @@ from cloud_iam_auditor.guardduty_collector import collect_guardduty_inventory
 from cloud_iam_auditor.guardduty_rules import evaluate_guardduty_checks
 from cloud_iam_auditor.policy_rules import evaluate_policy_checks
 from cloud_iam_auditor.privilege_rules import evaluate_privilege_escalation_checks
+from cloud_iam_auditor.reports import render_report
 from cloud_iam_auditor.rules import evaluate_identity_checks
 from cloud_iam_auditor.security_rules import (
     evaluate_password_policy_checks,
@@ -41,7 +41,17 @@ def build_parser() -> argparse.ArgumentParser:
         "--region",
         help="AWS region to audit (defaults to the AWS session region, then us-east-1).",
     )
-    parser.add_argument("--json", action="store_true", help="Print findings as JSON.")
+    parser.add_argument(
+        "--format",
+        choices=("text", "json", "csv", "sarif"),
+        default="text",
+        help="Report format (default: text).",
+    )
+    parser.add_argument(
+        "--json",
+        action="store_true",
+        help="Deprecated alias for --format json.",
+    )
     return parser
 
 
@@ -63,7 +73,7 @@ def _render_text(findings: list[Any], account_id: str, region: str) -> str:
                 f"[{finding.severity.value}] {finding.rule_id} - {finding.title}",
                 f"  Resource: {finding.resource}",
                 f"  Why: {finding.description}",
-                f"  Evidence: {json.dumps(finding.evidence, sort_keys=True)}",
+                f"  Evidence: {__import__('json').dumps(finding.evidence, sort_keys=True)}",
                 f"  Remediation: {finding.remediation}",
                 "",
             ]
@@ -99,25 +109,31 @@ def main() -> int:
         print(f"AWS audit failed: {exc}", file=sys.stderr)
         return 2
 
-    if args.json:
-        report = {
-            "account_id": inventory.get("account_id", ""),
-            "caller_arn": inventory.get("caller_arn", ""),
-            "cloudtrail_region": cloudtrail_inventory["region"],
-            "guardduty_region": guardduty_inventory["region"],
-            "config_region": config_inventory["region"],
-            "securityhub_region": securityhub_inventory["region"],
-            "access_analyzer_region": access_analyzer_inventory["region"],
-            "findings": [finding.to_dict() for finding in findings],
-        }
-        print(json.dumps(report, indent=2, sort_keys=True))
-    else:
-        print(
-            _render_text(
-                findings,
-                inventory.get("account_id", ""),
-                cloudtrail_inventory["region"],
-            )
+    metadata = {
+        "tool": "Cloud IAM Auditor",
+        "version": __version__,
+        "account_id": inventory.get("account_id", ""),
+        "caller_arn": inventory.get("caller_arn", ""),
+        "regions": {
+            "cloudtrail": cloudtrail_inventory["region"],
+            "guardduty": guardduty_inventory["region"],
+            "config": config_inventory["region"],
+            "securityhub": securityhub_inventory["region"],
+            "access_analyzer": access_analyzer_inventory["region"],
+        },
+    }
+    output_format = "json" if args.json else args.format
+    text_report = _render_text(
+        findings,
+        inventory.get("account_id", ""),
+        cloudtrail_inventory["region"],
+    )
+    print(
+        render_report(
+            findings,
+            output_format,
+            metadata,
+            text_report=text_report,
         )
-
+    )
     return 1 if findings else 0
