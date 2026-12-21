@@ -162,7 +162,7 @@ Tests use mocked AWS responses and do not require live AWS credentials.
 - [x] Regional IAM Access Analyzer external-access findings
 - [x] Additional report formats (JSON, CSV, SARIF 2.1.0)
 - [x] Release packaging and draft GitHub releases
-- [ ] Evaluate other cloud providers after the AWS foundation is reliable
+- [x] Evaluate Google Cloud and Microsoft Azure; implementation is a separate follow-on phase ([evaluation](docs/MULTI_CLOUD_EVALUATION.md))
 
 ## Safety
 
