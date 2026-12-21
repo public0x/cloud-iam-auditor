@@ -4,7 +4,7 @@ A read-only AWS Identity and Access Management (IAM) security auditing tool writ
 
 Cloud IAM Auditor identifies potentially risky IAM configurations and provides remediation guidance without changing the audited AWS account.
 
-> Project status: Early development. Current checks cover root-account MFA, IAM-user MFA, active access-key age/usage, broad identity-policy permissions, account password policy, role trust policies, and selected privilege-management risks, root-user credential posture, regional CloudTrail configuration, and regional GuardDuty detector coverage. It is not a complete AWS security assessment.
+> Project status: Early development. Current checks cover root-account MFA, IAM-user MFA, active access-key age/usage, broad identity-policy permissions, account password policy, role trust policies, and selected privilege-management risks, root-user credential posture, regional CloudTrail configuration, regional GuardDuty detector coverage, and regional AWS Config recording posture. It is not a complete AWS security assessment.
 
 ## Current checks
 
@@ -27,11 +27,11 @@ Cloud IAM Auditor identifies potentially risky IAM configurations and provides r
 | CT003 | CloudTrail logging is not enabled | High |
 | CT004 | CloudTrail log file validation is disabled | Medium |
 | GD001 | No GuardDuty detector is configured in the audited region | High |
-| GD002 | GuardDuty detector is not enabled | High |
+| GD002 | GuardDuty detector is not enabled | High |\n| CFG001 | No AWS Config configuration recorder is present | High |\n| CFG002 | AWS Config recorder is not recording | High |\n| CFG003 | No AWS Config delivery channel is configured | High |
 
 Policy analysis covers identity policies attached to IAM users, groups, and roles, including inline policies and default versions of attached managed policies. Checks focus on unconditional Allow statements. Statements with Condition, NotAction, or NotResource are skipped rather than interpreted approximately.
 
-IAM002 identifies Action "*" with Resource "*". IAM006 identifies wildcard action patterns combined with Resource "*", excluding IAM002. IAM007 checks for a configured policy, a minimum length of 14 characters, all four character categories, and prevention of reuse of at least 24 previous passwords. It does not recommend forced periodic rotation by default. IAM008 flags wildcard principals in unconditional Allow statements; trust policies with conditions are skipped for conservative analysis. IAM009 flags unconditional wildcard-resource statements that match selected policy-version or identity-policy modification actions. IAM010 flags unconditional iam:PassRole on Resource '*'. IAM011 reports root-user access keys using the account summary. IAM012 reports root-user signing certificates using the account summary; review their necessity and remove obsolete credentials. CloudTrail checks inspect trails visible in the selected region, including shadow trails, and review multi-region coverage, logging state, and log-file validation. GuardDuty checks inspect detector presence and enabled state in the selected region only; they do not inspect findings, protection plans, organization-wide delegated administration, or coverage in other regions. They do not inspect event selectors, S3 bucket policies, KMS key policies, or prove that all required event types are being recorded. When no region is configured in the AWS session and no --region is supplied, the CloudTrail check defaults to us-east-1. These checks do not prove an exploitable privilege-escalation path and do not model service-specific role-passing constraints or all IAM authorization semantics. These are review signals, not a full simulation of effective AWS permissions. Permission boundaries, session policies, service control policies, resource policies, and explicit denies can change effective access.
+IAM002 identifies Action "*" with Resource "*". IAM006 identifies wildcard action patterns combined with Resource "*", excluding IAM002. IAM007 checks for a configured policy, a minimum length of 14 characters, all four character categories, and prevention of reuse of at least 24 previous passwords. It does not recommend forced periodic rotation by default. IAM008 flags wildcard principals in unconditional Allow statements; trust policies with conditions are skipped for conservative analysis. IAM009 flags unconditional wildcard-resource statements that match selected policy-version or identity-policy modification actions. IAM010 flags unconditional iam:PassRole on Resource '*'. IAM011 reports root-user access keys using the account summary. IAM012 reports root-user signing certificates using the account summary; review their necessity and remove obsolete credentials. CloudTrail checks inspect trails visible in the selected region, including shadow trails, and review multi-region coverage, logging state, and log-file validation. GuardDuty checks inspect detector presence and enabled state in the selected region only; they do not inspect findings, protection plans, organization-wide delegated administration, or coverage in other regions. AWS Config checks inspect configuration recorder presence, active recording status, and delivery-channel presence in the selected region only; they do not evaluate resource coverage, delivery destination policies, aggregators, conformance packs, or organization-wide configuration. They do not inspect event selectors, S3 bucket policies, KMS key policies, or prove that all required event types are being recorded. When no region is configured in the AWS session and no --region is supplied, the CloudTrail check defaults to us-east-1. These checks do not prove an exploitable privilege-escalation path and do not model service-specific role-passing constraints or all IAM authorization semantics. These are review signals, not a full simulation of effective AWS permissions. Permission boundaries, session policies, service control policies, resource policies, and explicit denies can change effective access.
 
 A missing API permission causes the audit to fail with an AWS error; it is not silently treated as a clean result.
 
@@ -92,7 +92,7 @@ Exit code 0 means no currently implemented checks reported findings, 1 means fin
 | IAM | iam:GetUserPolicy, iam:GetGroupPolicy, iam:GetRolePolicy | Read inline policy documents |
 | IAM | iam:GetPolicy, iam:GetPolicyVersion | Read attached managed policy documents |
 | CloudTrail | cloudtrail:DescribeTrails, cloudtrail:GetTrailStatus | Inspect trails and logging status in the selected region |
-| GuardDuty | guardduty:ListDetectors, guardduty:GetDetector | Inspect detector presence and enabled state in the selected region |
+| GuardDuty | guardduty:ListDetectors, guardduty:GetDetector | Inspect detector presence and enabled state in the selected region |\n| AWS Config | config:DescribeConfigurationRecorders, config:DescribeConfigurationRecorderStatus, config:DescribeDeliveryChannels | Inspect recorder, recording status, and delivery-channel presence in the selected region |
 
 No create, update, attach, detach, delete, or remediation actions are used. The tool does not attempt exploitation, privilege escalation, or credential validation.
 
@@ -116,7 +116,7 @@ Tests use mocked AWS responses and do not require live AWS credentials.
 - [x] Access-key age and last-used analysis
 - [x] Password policy and role trust-policy checks
 - [x] Regional CloudTrail trail, logging, and log-file validation checks
-- [x] Regional GuardDuty detector presence and enabled-state checks
+- [x] Regional GuardDuty detector presence and enabled-state checks\n- [x] Regional AWS Config recorder, recording-status, and delivery-channel checks
 - [ ] Additional report formats and release packaging
 - [ ] Evaluate other cloud providers after the AWS foundation is reliable
 
