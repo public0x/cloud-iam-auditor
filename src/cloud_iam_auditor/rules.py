@@ -25,7 +25,7 @@ def evaluate_identity_checks(
     *,
     now: datetime | None = None,
 ) -> list[Finding]:
-    """Evaluate root MFA, IAM-user MFA, and active access-key posture."""
+    """Evaluate root credentials, IAM-user MFA, and active access-key posture."""
     findings: list[Finding] = []
     current_time = now or datetime.now(timezone.utc)
     summary = inventory.get("account_summary", {})
@@ -44,6 +44,50 @@ def evaluate_identity_checks(
                 remediation=(
                     "Sign in as the root user and enable a supported MFA method. "
                     "Prefer phishing-resistant hardware security keys where practical."
+                ),
+            )
+        )
+
+    if "AccountAccessKeysPresent" in summary and int(summary["AccountAccessKeysPresent"]) > 0:
+        findings.append(
+            Finding(
+                rule_id="IAM011",
+                title="Root account has access keys",
+                severity=Severity.CRITICAL,
+                resource="AWS account root user",
+                description=(
+                    "The account summary reports one or more access keys associated "
+                    "with the root user. Root access keys are long-lived credentials "
+                    "with extensive account privileges."
+                ),
+                evidence={"root_access_keys_present": int(summary["AccountAccessKeysPresent"])},
+                remediation=(
+                    "Remove root access keys after confirming they are not required. "
+                    "Use IAM roles or federated identities for programmatic access."
+                ),
+            )
+        )
+
+    if "AccountSigningCertificatesPresent" in summary and int(summary["AccountSigningCertificatesPresent"]) > 0:
+        findings.append(
+            Finding(
+                rule_id="IAM012",
+                title="Root account has signing certificates",
+                severity=Severity.HIGH,
+                resource="AWS account root user",
+                description=(
+                    "The account summary reports one or more signing certificates "
+                    "associated with the root user. Review whether these legacy "
+                    "credentials are still needed."
+                ),
+                evidence={
+                    "root_signing_certificates_present": int(
+                        summary["AccountSigningCertificatesPresent"]
+                    )
+                },
+                remediation=(
+                    "Review root signing certificates and remove any that are no "
+                    "longer required through an approved change process."
                 ),
             )
         )
