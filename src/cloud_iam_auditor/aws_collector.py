@@ -135,8 +135,30 @@ def _collect_password_policy(iam: Any) -> dict[str, Any] | None:
         raise
 
 
+def _collect_login_profiles(iam: Any, users: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    """Collect console login-profile metadata without retrieving password material."""
+    profiles: dict[str, dict[str, Any]] = {}
+    for user in users:
+        username = user.get("UserName")
+        if not username:
+            continue
+        try:
+            profile = iam.get_login_profile(UserName=username).get("LoginProfile", {})
+        except ClientError as exc:
+            error = exc.response.get("Error", {})
+            if error.get("Code") == "NoSuchEntity":
+                continue
+            raise
+        if profile:
+            profiles[username] = {
+                "CreateDate": profile.get("CreateDate"),
+                "PasswordResetRequired": profile.get("PasswordResetRequired", False),
+            }
+    return profiles
+
+
 def collect_iam_inventory(session: boto3.Session | None = None) -> dict[str, Any]:
-    """Collect read-only identity, MFA, access-key, and policy inventory."""
+    """Collect read-only identity, MFA, console-profile, access-key, and policy metadata."""
     active_session = session or boto3.Session()
     sts = active_session.client("sts")
     iam = active_session.client("iam")
@@ -173,6 +195,7 @@ def collect_iam_inventory(session: boto3.Session | None = None) -> dict[str, Any
         "account_password_policy": _collect_password_policy(iam),
         "users": users,
         "user_mfa_devices": user_mfa,
+        "user_login_profiles": _collect_login_profiles(iam, users),
         "user_access_keys": user_access_keys,
         "policy_documents": collect_iam_policy_inventory(iam),
         "role_trust_policies": collect_role_trust_policies(iam),

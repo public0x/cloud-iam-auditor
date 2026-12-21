@@ -53,6 +53,12 @@ def test_collects_identity_summary_users_mfa_and_access_keys() -> None:
         return result
 
     iam.get_paginator.side_effect = paginator
+    iam.get_login_profile.return_value = {
+        "LoginProfile": {
+            "CreateDate": datetime(2025, 1, 1, tzinfo=timezone.utc),
+            "PasswordResetRequired": False,
+        }
+    }
     iam.get_access_key_last_used.return_value = {
         "AccessKeyLastUsed": {"LastUsedDate": datetime(2026, 1, 1, tzinfo=timezone.utc)}
     }
@@ -63,6 +69,8 @@ def test_collects_identity_summary_users_mfa_and_access_keys() -> None:
     assert inventory["account_summary"]["AccountMFAEnabled"] == 1
     assert inventory["users"] == [{"UserName": "alice"}]
     assert len(inventory["user_mfa_devices"]["alice"]) == 1
+    assert inventory["user_login_profiles"]["alice"]["PasswordResetRequired"] is False
+    iam.get_login_profile.assert_called_once_with(UserName="alice")
     assert inventory["user_access_keys"]["alice"][0]["LastUsed"] == datetime(
         2026, 1, 1, tzinfo=timezone.utc
     )
@@ -77,6 +85,7 @@ def test_does_not_request_last_used_for_inactive_keys() -> None:
     session.client.side_effect = lambda name: {"sts": sts, "iam": iam}[name]
     sts.get_caller_identity.return_value = {"Account": "123456789012", "Arn": "arn:example"}
     iam.get_account_summary.return_value = {"SummaryMap": {}}
+    iam.get_login_profile.return_value = {}
 
     def paginator(operation: str) -> MagicMock:
         result = MagicMock()
