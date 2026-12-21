@@ -77,12 +77,25 @@ Never paste access keys into the application or commit credentials to the reposi
 aws configure --profile security-audit
 aws sts get-caller-identity --profile security-audit
 cloud-iam-auditor --profile security-audit
-cloud-iam-auditor --profile security-audit --json
+cloud-iam-auditor --profile security-audit --format json
+cloud-iam-auditor --profile security-audit --format csv
+cloud-iam-auditor --profile security-audit --format sarif
 ~~~
 
 Optional region override: --region ap-southeast-1.
 
 Exit code 0 means no currently implemented checks reported findings, 1 means findings are present, and 2 means the audit could not complete. A zero exit code does not mean the account is fully secure.
+
+## Report formats
+
+The CLI supports terminal text (default), JSON, CSV, and SARIF 2.1.0 output. JSON includes account identity and the selected region for each regional service check. CSV emits one row per finding with evidence encoded as JSON. SARIF is suitable for ingestion by compatible security and code-scanning platforms. The legacy `--json` flag remains available as an alias for `--format json`.
+
+~~~bash
+cloud-iam-auditor --profile security-audit --format text
+cloud-iam-auditor --profile security-audit --format json > audit.json
+cloud-iam-auditor --profile security-audit --format csv > audit.csv
+cloud-iam-auditor --profile security-audit --format sarif > audit.sarif
+~~~
 
 ## Read-only AWS permissions
 
@@ -131,7 +144,8 @@ Tests use mocked AWS responses and do not require live AWS credentials.
 - [x] Regional AWS Config recorder, recording-status, and delivery-channel checks
 - [x] Regional Security Hub enablement and standards subscription checks
 - [x] Regional IAM Access Analyzer external-access findings
-- [ ] Additional report formats and release packaging
+- [x] Additional report formats (JSON, CSV, SARIF 2.1.0)
+- [ ] Release packaging and automated publishing
 - [ ] Evaluate other cloud providers after the AWS foundation is reliable
 
 ## Safety
