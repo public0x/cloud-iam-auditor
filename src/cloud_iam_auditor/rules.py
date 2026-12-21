@@ -9,6 +9,7 @@ from cloud_iam_auditor.models import Finding, Severity
 
 ACCESS_KEY_AGE_DAYS = 90
 ACCESS_KEY_UNUSED_DAYS = 90
+CONSOLE_PASSWORD_UNUSED_DAYS = 90
 
 
 def _age_days(value: datetime, now: datetime) -> int:
@@ -116,6 +117,58 @@ def evaluate_identity_checks(
                     ),
                 )
             )
+
+    login_profiles = inventory.get("user_login_profiles", {})
+    for user in inventory.get("users", []):
+        username = user.get("UserName", "")
+        profile = login_profiles.get(username)
+        if not username or not profile:
+            continue
+        password_last_used = user.get("PasswordLastUsed")
+        if isinstance(password_last_used, datetime):
+            unused_days = _age_days(password_last_used, current_time)
+            if unused_days <= CONSOLE_PASSWORD_UNUSED_DAYS:
+                continue
+            evidence = {
+                "days_since_password_last_used": unused_days,
+                "password_profile_created": profile.get("CreateDate"),
+                "password_reset_required": profile.get("PasswordResetRequired", False),
+            }
+            description = (
+                "AWS reports that this IAM user's console password has not been used "
+                "for more than 90 days."
+            )
+        else:
+            created = profile.get("CreateDate")
+            if not isinstance(created, datetime):
+                continue
+            age_days = _age_days(created, current_time)
+            if age_days <= CONSOLE_PASSWORD_UNUSED_DAYS:
+                continue
+            evidence = {
+                "password_profile_age_days": age_days,
+                "password_last_used": None,
+                "password_reset_required": profile.get("PasswordResetRequired", False),
+            }
+            description = (
+                "This IAM user has a console password profile older than 90 days, "
+                "but AWS has no recorded password-use timestamp."
+            )
+        findings.append(
+            Finding(
+                rule_id="IAM013",
+                title="IAM console password is unused or has no recorded recent use",
+                severity=Severity.MEDIUM,
+                resource=f"IAM user: {username}",
+                description=description,
+                evidence=evidence,
+                remediation=(
+                    "Confirm whether console access is still required. Prefer federation "
+                    "and temporary credentials; otherwise review the account owner and "
+                    "rotate or remove the login profile through an approved process."
+                ),
+            )
+        )
 
     for username, keys in inventory.get("user_access_keys", {}).items():
         for key in keys:
