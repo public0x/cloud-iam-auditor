@@ -12,6 +12,8 @@ from cloud_iam_auditor import __version__
 from cloud_iam_auditor.aws_collector import collect_iam_inventory
 from cloud_iam_auditor.cloudtrail_collector import collect_cloudtrail_inventory
 from cloud_iam_auditor.cloudtrail_rules import evaluate_cloudtrail_checks
+from cloud_iam_auditor.config_collector import collect_config_inventory
+from cloud_iam_auditor.config_rules import evaluate_config_checks
 from cloud_iam_auditor.guardduty_collector import collect_guardduty_inventory
 from cloud_iam_auditor.guardduty_rules import evaluate_guardduty_checks
 from cloud_iam_auditor.policy_rules import evaluate_policy_checks
@@ -33,7 +35,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--profile", help="AWS CLI profile name (optional).")
     parser.add_argument(
         "--region",
-        help="AWS region to audit for CloudTrail (defaults to the AWS session region).",
+        help="AWS region to audit (defaults to the AWS session region, then us-east-1).",
     )
     parser.add_argument("--json", action="store_true", help="Print findings as JSON.")
     return parser
@@ -44,7 +46,7 @@ def _render_text(findings: list[Any], account_id: str, region: str) -> str:
     lines = [
         "Cloud IAM Auditor",
         f"Account: {account_id or 'unknown'}",
-        f"CloudTrail region: {region}",
+        f"AWS region: {region}",
         f"Findings: {len(findings)}",
         "",
     ]
@@ -76,6 +78,7 @@ def main() -> int:
         inventory = collect_iam_inventory(session)
         cloudtrail_inventory = collect_cloudtrail_inventory(session, region=args.region)
         guardduty_inventory = collect_guardduty_inventory(session, region=args.region)
+        config_inventory = collect_config_inventory(session, region=args.region)
         findings = evaluate_identity_checks(inventory)
         findings.extend(evaluate_policy_checks(inventory))
         findings.extend(evaluate_password_policy_checks(inventory))
@@ -83,6 +86,7 @@ def main() -> int:
         findings.extend(evaluate_privilege_escalation_checks(inventory))
         findings.extend(evaluate_cloudtrail_checks(cloudtrail_inventory))
         findings.extend(evaluate_guardduty_checks(guardduty_inventory))
+        findings.extend(evaluate_config_checks(config_inventory))
     except (BotoCoreError, ClientError) as exc:
         print(f"AWS audit failed: {exc}", file=sys.stderr)
         return 2
@@ -93,6 +97,7 @@ def main() -> int:
             "caller_arn": inventory.get("caller_arn", ""),
             "cloudtrail_region": cloudtrail_inventory["region"],
             "guardduty_region": guardduty_inventory["region"],
+            "config_region": config_inventory["region"],
             "findings": [finding.to_dict() for finding in findings],
         }
         print(json.dumps(report, indent=2, sort_keys=True))
