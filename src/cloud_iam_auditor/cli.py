@@ -10,6 +10,8 @@ from botocore.exceptions import BotoCoreError, ClientError
 
 from cloud_iam_auditor import __version__
 from cloud_iam_auditor.aws_collector import collect_iam_inventory
+from cloud_iam_auditor.cloudtrail_collector import collect_cloudtrail_inventory
+from cloud_iam_auditor.cloudtrail_rules import evaluate_cloudtrail_checks
 from cloud_iam_auditor.policy_rules import evaluate_policy_checks
 from cloud_iam_auditor.privilege_rules import evaluate_privilege_escalation_checks
 from cloud_iam_auditor.rules import evaluate_identity_checks
@@ -27,16 +29,20 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     parser.add_argument("--profile", help="AWS CLI profile name (optional).")
-    parser.add_argument("--region", help="AWS region for the STS client (optional).")
+    parser.add_argument(
+        "--region",
+        help="AWS region to audit for CloudTrail (defaults to the AWS session region).",
+    )
     parser.add_argument("--json", action="store_true", help="Print findings as JSON.")
     return parser
 
 
-def _render_text(findings: list[Any], account_id: str) -> str:
+def _render_text(findings: list[Any], account_id: str, region: str) -> str:
     """Render a concise terminal report."""
     lines = [
         "Cloud IAM Auditor",
         f"Account: {account_id or 'unknown'}",
+        f"CloudTrail region: {region}",
         f"Findings: {len(findings)}",
         "",
     ]
@@ -66,11 +72,13 @@ def main() -> int:
             region_name=args.region,
         )
         inventory = collect_iam_inventory(session)
+        cloudtrail_inventory = collect_cloudtrail_inventory(session, region=args.region)
         findings = evaluate_identity_checks(inventory)
         findings.extend(evaluate_policy_checks(inventory))
         findings.extend(evaluate_password_policy_checks(inventory))
         findings.extend(evaluate_role_trust_policy_checks(inventory))
         findings.extend(evaluate_privilege_escalation_checks(inventory))
+        findings.extend(evaluate_cloudtrail_checks(cloudtrail_inventory))
     except (BotoCoreError, ClientError) as exc:
         print(f"AWS audit failed: {exc}", file=sys.stderr)
         return 2
@@ -79,10 +87,17 @@ def main() -> int:
         report = {
             "account_id": inventory.get("account_id", ""),
             "caller_arn": inventory.get("caller_arn", ""),
+            "cloudtrail_region": cloudtrail_inventory["region"],
             "findings": [finding.to_dict() for finding in findings],
         }
         print(json.dumps(report, indent=2, sort_keys=True))
     else:
-        print(_render_text(findings, inventory.get("account_id", "")))
+        print(
+            _render_text(
+                findings,
+                inventory.get("account_id", ""),
+                cloudtrail_inventory["region"],
+            )
+        )
 
     return 1 if findings else 0
