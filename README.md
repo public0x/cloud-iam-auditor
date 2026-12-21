@@ -17,7 +17,9 @@ Cloud IAM Auditor identifies potentially risky IAM configurations and provides r
 | IAM005 | IAM user has no MFA device | High |
 | IAM006 | Identity policy uses wildcard actions on all resources | High |
 | IAM007 | Account password policy is absent or weak | High |
-| IAM008 | Role trust policy allows any principal without a condition | High |\n| IAM009 | Broad IAM policy modification permissions on all resources | High |\n| IAM010 | iam:PassRole is allowed on all resources | High |
+| IAM008 | Role trust policy allows any principal without a condition | High |
+| IAM009 | Broad IAM policy modification permissions on all resources | High |
+| IAM010 | iam:PassRole is allowed on all resources | High |
 
 Policy analysis covers identity policies attached to IAM users, groups, and roles, including inline policies and default versions of attached managed policies. Checks focus on unconditional Allow statements. Statements with Condition, NotAction, or NotResource are skipped rather than interpreted approximately.
 
