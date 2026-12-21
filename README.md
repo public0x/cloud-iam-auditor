@@ -19,7 +19,9 @@ Cloud IAM Auditor identifies potentially risky IAM configurations and provides r
 | IAM007 | Account password policy is absent or weak | High |
 | IAM008 | Role trust policy allows any principal without a condition | High |
 | IAM009 | Broad IAM policy modification permissions on all resources | High |
-| IAM010 | iam:PassRole is allowed on all resources | High |\n| IAM011 | Root account has access keys | Critical |\n| IAM012 | Root account has signing certificates | High |
+| IAM010 | iam:PassRole is allowed on all resources | High |
+| IAM011 | Root account has access keys | Critical |
+| IAM012 | Root account has signing certificates | High |
 
 Policy analysis covers identity policies attached to IAM users, groups, and roles, including inline policies and default versions of attached managed policies. Checks focus on unconditional Allow statements. Statements with Condition, NotAction, or NotResource are skipped rather than interpreted approximately.
 
