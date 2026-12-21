@@ -100,10 +100,9 @@ cloud-iam-auditor --profile security-audit --format sarif > audit.sarif
 
 ## Read-only AWS permissions
 
-| EC2 | ec2:DescribeRegions | Discover enabled AWS regions for `--all-regions` |
-
 | Service | Actions | Purpose |
 | --- | --- | --- |
+| EC2 | ec2:DescribeRegions | Discover enabled AWS regions for `--all-regions` |
 | STS | sts:GetCallerIdentity | Identify account and caller |
 | IAM | iam:GetAccountSummary, iam:ListUsers, iam:ListMFADevices | Root MFA and user MFA checks |
 | IAM | iam:GetAccountPasswordPolicy | Account password policy settings |
