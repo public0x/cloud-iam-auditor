@@ -11,7 +11,10 @@ def test_collects_detectors_in_selected_region() -> None:
     client = MagicMock()
     session.client.return_value = client
     client.list_detectors.return_value = {"DetectorIds": ["detector-1"]}
-    client.get_detector.return_value = {\n        "Status": "ENABLED",\n        "FindingPublishingFrequency": "FIFTEEN_MINUTES",\n    }
+    client.get_detector.return_value = {
+        "Status": "ENABLED",
+        "FindingPublishingFrequency": "FIFTEEN_MINUTES",
+    }
 
     inventory = collect_guardduty_inventory(session)
 
