@@ -1,15 +1,33 @@
-"""Initial AWS IAM identity security rules."""
+"""AWS IAM identity and access-key security rules."""
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from typing import Any
 
 from cloud_iam_auditor.models import Finding, Severity
 
+ACCESS_KEY_AGE_DAYS = 90
+ACCESS_KEY_UNUSED_DAYS = 90
 
-def evaluate_identity_checks(inventory: dict[str, Any]) -> list[Finding]:
-    """Evaluate root-account and IAM-user MFA posture."""
+
+def _age_days(value: datetime, now: datetime) -> int:
+    """Return whole elapsed days, normalizing naive AWS/test timestamps to UTC."""
+    if value.tzinfo is None:
+        value = value.replace(tzinfo=timezone.utc)
+    if now.tzinfo is None:
+        now = now.replace(tzinfo=timezone.utc)
+    return max(0, (now - value).days)
+
+
+def evaluate_identity_checks(
+    inventory: dict[str, Any],
+    *,
+    now: datetime | None = None,
+) -> list[Finding]:
+    """Evaluate root MFA, IAM-user MFA, and active access-key posture."""
     findings: list[Finding] = []
+    current_time = now or datetime.now(timezone.utc)
     summary = inventory.get("account_summary", {})
     if "AccountMFAEnabled" in summary and int(summary["AccountMFAEnabled"]) == 0:
         findings.append(
@@ -51,6 +69,80 @@ def evaluate_identity_checks(inventory: dict[str, Any]) -> list[Finding]:
                     ),
                 )
             )
+
+    for username, keys in inventory.get("user_access_keys", {}).items():
+        for key in keys:
+            if key.get("Status") != "Active":
+                continue
+            created = key.get("CreateDate")
+            key_id = key.get("AccessKeyId", "")
+            key_suffix = key_id[-4:] if key_id else "unknown"
+            resource = f"IAM user: {username} (access key ending {key_suffix})"
+
+            if isinstance(created, datetime):
+                age_days = _age_days(created, current_time)
+                if age_days > ACCESS_KEY_AGE_DAYS:
+                    findings.append(
+                        Finding(
+                            rule_id="IAM003",
+                            title="Active access key is older than 90 days",
+                            severity=Severity.MEDIUM,
+                            resource=resource,
+                            description=(
+                                "This active IAM access key is older than the project's "
+                                "90-day review threshold. Long-lived credentials increase "
+                                "the time available for an exposed key to be abused."
+                            ),
+                            evidence={"key_age_days": age_days, "status": "Active"},
+                            remediation=(
+                                "Review whether the key is still required. Prefer short-lived "
+                                "role credentials; if rotation is necessary, follow a controlled "
+                                "rotation process to avoid service disruption."
+                            ),
+                        )
+                    )
+
+            last_used = key.get("LastUsed")
+            if isinstance(last_used, datetime):
+                unused_days = _age_days(last_used, current_time)
+                if unused_days > ACCESS_KEY_UNUSED_DAYS:
+                    findings.append(
+                        Finding(
+                            rule_id="IAM004",
+                            title="Active access key has not been used for over 90 days",
+                            severity=Severity.MEDIUM,
+                            resource=resource,
+                            description=(
+                                "AWS reports that this active access key has not been used "
+                                "for more than 90 days."
+                            ),
+                            evidence={"days_since_last_use": unused_days, "status": "Active"},
+                            remediation=(
+                                "Confirm the key is not required by a workload, then deactivate "
+                                "and remove it through your normal change process."
+                            ),
+                        )
+                    )
+            elif last_used is None and isinstance(created, datetime):
+                age_days = _age_days(created, current_time)
+                if age_days > ACCESS_KEY_UNUSED_DAYS:
+                    findings.append(
+                        Finding(
+                            rule_id="IAM004",
+                            title="Active access key has never been used",
+                            severity=Severity.MEDIUM,
+                            resource=resource,
+                            description=(
+                                "AWS has no recorded last-used timestamp for this active key, "
+                                "and the key itself is older than 90 days."
+                            ),
+                            evidence={"key_age_days": age_days, "last_used": None},
+                            remediation=(
+                                "Verify that the key is not needed, then deactivate and remove "
+                                "it through your normal change process."
+                            ),
+                        )
+                    )
 
     return findings
 

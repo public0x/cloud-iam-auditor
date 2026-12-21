@@ -1,18 +1,18 @@
-"""Tests for initial IAM identity checks."""
+"""Tests for IAM identity and access-key checks."""
+
+from datetime import datetime, timedelta, timezone
 
 from cloud_iam_auditor.models import Severity
 from cloud_iam_auditor.rules import evaluate_identity_checks
 
+NOW = datetime(2026, 12, 21, tzinfo=timezone.utc)
+
 
 def test_reports_root_without_mfa() -> None:
     findings = evaluate_identity_checks(
-        {
-            "account_summary": {"AccountMFAEnabled": 0},
-            "users": [],
-            "user_mfa_devices": {},
-        }
+        {"account_summary": {"AccountMFAEnabled": 0}, "users": [], "user_mfa_devices": {}},
+        now=NOW,
     )
-
     assert len(findings) == 1
     assert findings[0].rule_id == "IAM001"
     assert findings[0].severity is Severity.CRITICAL
@@ -24,9 +24,9 @@ def test_reports_users_without_mfa() -> None:
             "account_summary": {"AccountMFAEnabled": 1},
             "users": [{"UserName": "alice"}, {"UserName": "bob"}],
             "user_mfa_devices": {"alice": [{"SerialNumber": "arn:example:mfa/alice"}], "bob": []},
-        }
+        },
+        now=NOW,
     )
-
     assert len(findings) == 1
     assert findings[0].rule_id == "IAM005"
     assert findings[0].resource == "IAM user: bob"
@@ -38,19 +38,86 @@ def test_no_findings_when_mfa_is_enabled() -> None:
             "account_summary": {"AccountMFAEnabled": 1},
             "users": [{"UserName": "alice"}],
             "user_mfa_devices": {"alice": [{"SerialNumber": "arn:example:mfa/alice"}]},
-        }
+        },
+        now=NOW,
     )
-
     assert findings == []
 
 
 def test_missing_account_summary_field_is_not_assumed_to_be_disabled() -> None:
     findings = evaluate_identity_checks(
-        {
-            "account_summary": {},
-            "users": [],
-            "user_mfa_devices": {},
-        }
+        {"account_summary": {}, "users": [], "user_mfa_devices": {}},
+        now=NOW,
     )
+    assert findings == []
 
+
+def test_reports_old_active_key_and_key_unused_over_90_days() -> None:
+    findings = evaluate_identity_checks(
+        {
+            "account_summary": {"AccountMFAEnabled": 1},
+            "users": [{"UserName": "alice"}],
+            "user_mfa_devices": {"alice": [{"SerialNumber": "arn:example:mfa/alice"}]},
+            "user_access_keys": {
+                "alice": [
+                    {
+                        "AccessKeyId": "AKIAEXAMPLE1234",
+                        "Status": "Active",
+                        "CreateDate": NOW - timedelta(days=150),
+                        "LastUsed": NOW - timedelta(days=120),
+                    }
+                ]
+            },
+        },
+        now=NOW,
+    )
+    assert [finding.rule_id for finding in findings] == ["IAM003", "IAM004"]
+    assert all(finding.severity is Severity.MEDIUM for finding in findings)
+    assert all("1234" in finding.resource for finding in findings)
+
+
+def test_never_used_key_is_reported_only_after_age_threshold() -> None:
+    findings = evaluate_identity_checks(
+        {
+            "users": [],
+            "user_access_keys": {
+                "alice": [
+                    {
+                        "AccessKeyId": "AKIAEXAMPLE5678",
+                        "Status": "Active",
+                        "CreateDate": NOW - timedelta(days=100),
+                        "LastUsed": None,
+                    }
+                ]
+            },
+        },
+        now=NOW,
+    )
+    assert len(findings) == 2
+    assert {finding.rule_id for finding in findings} == {"IAM003", "IAM004"}
+
+
+def test_recent_or_inactive_keys_are_not_flagged() -> None:
+    findings = evaluate_identity_checks(
+        {
+            "users": [],
+            "user_access_keys": {
+                "alice": [
+                    {
+                        "AccessKeyId": "AKIARECENT1234",
+                        "Status": "Active",
+                        "CreateDate": NOW - timedelta(days=30),
+                        "LastUsed": NOW - timedelta(days=5),
+                    },
+                    {
+                        "AccessKeyId": "AKIAINACTIVE5678",
+                        "Status": "Inactive",
+                        "CreateDate": NOW - timedelta(days=500),
+                        "LastUsed": NOW - timedelta(days=400),
+                    },
+                ]
+            },
+        },
+        now=NOW,
+    )
     assert findings == []

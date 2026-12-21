@@ -18,7 +18,7 @@ def _pages(client: Any, operation: str, result_key: str, **kwargs: Any) -> list[
 
 
 def collect_iam_inventory(session: boto3.Session | None = None) -> dict[str, Any]:
-    """Collect the minimum IAM data needed for the initial identity checks.
+    """Collect read-only identity, MFA, and access-key inventory.
 
     Uses only read-only IAM operations and STS GetCallerIdentity. No credentials
     are accepted as arguments or persisted by this module.
@@ -32,6 +32,7 @@ def collect_iam_inventory(session: boto3.Session | None = None) -> dict[str, Any
     users = _pages(iam, "list_users", "Users")
 
     user_mfa: dict[str, list[dict[str, Any]]] = {}
+    user_access_keys: dict[str, list[dict[str, Any]]] = {}
     for user in users:
         username = user["UserName"]
         user_mfa[username] = _pages(
@@ -41,12 +42,30 @@ def collect_iam_inventory(session: boto3.Session | None = None) -> dict[str, Any
             UserName=username,
         )
 
+        access_keys = _pages(
+            iam,
+            "list_access_keys",
+            "AccessKeyMetadata",
+            UserName=username,
+        )
+        enriched_keys: list[dict[str, Any]] = []
+        for access_key in access_keys:
+            key_data = dict(access_key)
+            if access_key.get("Status") == "Active":
+                last_used = iam.get_access_key_last_used(
+                    AccessKeyId=access_key["AccessKeyId"]
+                ).get("AccessKeyLastUsed", {})
+                key_data["LastUsed"] = last_used.get("LastUsedDate")
+            enriched_keys.append(key_data)
+        user_access_keys[username] = enriched_keys
+
     return {
         "account_id": identity.get("Account", ""),
         "caller_arn": identity.get("Arn", ""),
         "account_summary": account_summary,
         "users": users,
         "user_mfa_devices": user_mfa,
+        "user_access_keys": user_access_keys,
     }
 
 
