@@ -77,6 +77,7 @@ def test_does_not_request_last_used_for_inactive_keys() -> None:
     session.client.side_effect = lambda name: {"sts": sts, "iam": iam}[name]
     sts.get_caller_identity.return_value = {"Account": "123456789012", "Arn": "arn:example"}
     iam.get_account_summary.return_value = {"SummaryMap": {}}
+    iam.get_login_profile.return_value = {}
 
     def paginator(operation: str) -> MagicMock:
         result = MagicMock()
