@@ -10,6 +10,7 @@ from botocore.exceptions import BotoCoreError, ClientError
 
 from cloud_iam_auditor import __version__
 from cloud_iam_auditor.aws_collector import collect_iam_inventory
+from cloud_iam_auditor.policy_rules import evaluate_policy_checks
 from cloud_iam_auditor.rules import evaluate_identity_checks
 
 
@@ -36,6 +37,7 @@ def _render_text(findings: list[Any], account_id: str) -> str:
     ]
     if not findings:
         lines.append("No findings from the currently implemented checks.")
+
     for finding in findings:
         lines.extend(
             [
@@ -51,12 +53,16 @@ def _render_text(findings: list[Any], account_id: str) -> str:
 
 
 def main() -> int:
-    """Run a read-only AWS IAM identity audit."""
+    """Run a read-only AWS IAM audit."""
     args = build_parser().parse_args()
     try:
-        session = boto3.Session(profile_name=args.profile, region_name=args.region)
+        session = boto3.Session(
+            profile_name=args.profile,
+            region_name=args.region,
+        )
         inventory = collect_iam_inventory(session)
         findings = evaluate_identity_checks(inventory)
+        findings.extend(evaluate_policy_checks(inventory))
     except (BotoCoreError, ClientError) as exc:
         print(f"AWS audit failed: {exc}", file=sys.stderr)
         return 2
@@ -70,4 +76,5 @@ def main() -> int:
         print(json.dumps(report, indent=2, sort_keys=True))
     else:
         print(_render_text(findings, inventory.get("account_id", "")))
+
     return 1 if findings else 0

@@ -39,6 +39,15 @@ def test_collects_identity_summary_users_mfa_and_access_keys() -> None:
                     ]
                 }
             ]
+        elif operation in (
+            "list_groups", "list_roles", "list_attached_user_policies",
+            "list_user_policies", "list_attached_group_policies",
+            "list_group_policies", "list_attached_role_policies",
+            "list_role_policies",
+        ):
+            result.paginate.return_value = [
+                {"AttachedPolicies": [], "PolicyNames": [], "Groups": [], "Roles": []}
+            ]
         else:
             raise AssertionError(f"Unexpected operation: {operation}")
         return result
@@ -86,6 +95,15 @@ def test_does_not_request_last_used_for_inactive_keys() -> None:
                         }
                     ]
                 }
+            ]
+        elif operation in (
+            "list_groups", "list_roles", "list_attached_user_policies",
+            "list_user_policies", "list_attached_group_policies",
+            "list_group_policies", "list_attached_role_policies",
+            "list_role_policies",
+        ):
+            result.paginate.return_value = [
+                {"AttachedPolicies": [], "PolicyNames": [], "Groups": [], "Roles": []}
             ]
         return result
 
