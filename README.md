@@ -107,6 +107,18 @@ Exit code 0 means no currently implemented checks reported findings, 1 means fin
 
 No create, update, attach, detach, delete, or remediation actions are used. The tool does not attempt exploitation, privilege escalation, or credential validation.
 
+## Building a release
+
+Build distributions locally with:
+
+~~~bash
+python -m pip install --upgrade build twine
+python -m build
+python -m twine check dist/*
+~~~
+
+Pushing a version tag such as `v0.1.0` triggers the release workflow. It builds and validates the source distribution and wheel, then creates a **draft** GitHub Release with both files attached. Review the draft and publish it manually. The workflow does not publish to PyPI.
+
 ## Development and tests
 
 ~~~bash
@@ -131,7 +143,8 @@ Tests use mocked AWS responses and do not require live AWS credentials.
 - [x] Regional AWS Config recorder, recording-status, and delivery-channel checks
 - [x] Regional Security Hub enablement and standards subscription checks
 - [x] Regional IAM Access Analyzer external-access findings
-- [ ] Additional report formats and release packaging
+- [ ] Additional report formats
+- [x] Release packaging, distribution validation, and draft GitHub releases
 - [ ] Evaluate other cloud providers after the AWS foundation is reliable
 
 ## Safety
