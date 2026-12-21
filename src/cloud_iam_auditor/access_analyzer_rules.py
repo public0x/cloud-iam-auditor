@@ -60,7 +60,7 @@ def evaluate_access_analyzer_checks(inventory: dict[str, Any]) -> list[Finding]:
                     "action": item.get("action"),
                     "is_public": is_public,
                     "status": item.get("status"),
-                    "analyzer_arn": item.get("analyzedAt"),
+                    "analyzed_at": item.get("analyzedAt"),
                 },
                 remediation=(
                     "Review the finding in IAM Access Analyzer and confirm whether the "
