@@ -15,7 +15,9 @@ Cloud IAM Auditor identifies potentially risky IAM configurations and provides r
 | IAM003 | Active access key older than 90 days | Medium |
 | IAM004 | Active access key unused for over 90 days or never used | Medium |
 | IAM005 | IAM user has no MFA device | High |
-| IAM006 | Identity policy uses wildcard actions on all resources | High |\n| IAM007 | Account password policy is absent or weak | High |\n| IAM008 | Role trust policy allows any principal without a condition | High |
+| IAM006 | Identity policy uses wildcard actions on all resources | High |
+| IAM007 | Account password policy is absent or weak | High |
+| IAM008 | Role trust policy allows any principal without a condition | High |
 
 Policy analysis covers identity policies attached to IAM users, groups, and roles, including inline policies and default versions of attached managed policies. Checks focus on unconditional Allow statements. Statements with Condition, NotAction, or NotResource are skipped rather than interpreted approximately.
 
@@ -69,7 +71,9 @@ Exit code 0 means no currently implemented checks reported findings, 1 means fin
 | Service | Actions | Purpose |
 | --- | --- | --- |
 | STS | sts:GetCallerIdentity | Identify account and caller |
-| IAM | iam:GetAccountSummary, iam:ListUsers, iam:ListMFADevices | Root MFA and user MFA checks |\n| IAM | iam:GetAccountPasswordPolicy | Account password policy settings |\n| IAM | iam:ListRoles, iam:GetRole | Role trust policy documents |
+| IAM | iam:GetAccountSummary, iam:ListUsers, iam:ListMFADevices | Root MFA and user MFA checks |
+| IAM | iam:GetAccountPasswordPolicy | Account password policy settings |
+| IAM | iam:GetRole | Role trust policy documents |
 | IAM | iam:ListAccessKeys, iam:GetAccessKeyLastUsed | Access-key metadata |
 | IAM | iam:ListGroups, iam:ListRoles | Enumerate groups and roles |
 | IAM | iam:ListAttachedUserPolicies, iam:ListUserPolicies | Enumerate user policies |
@@ -98,7 +102,7 @@ Tests use mocked AWS responses and do not require live AWS credentials.
 - [x] Terminal and JSON reports
 - [x] Administrator-level and wildcard identity-policy analysis
 - [x] Access-key age and last-used analysis
-- [ ] Password policy and role trust-policy checks
+- [x] Password policy and role trust-policy checks
 - [ ] Additional report formats and release packaging
 - [ ] Evaluate other cloud providers after the AWS foundation is reliable
 
