@@ -53,7 +53,7 @@ def test_collects_identity_summary_users_mfa_and_access_keys() -> None:
         return result
 
     iam.get_paginator.side_effect = paginator
-    iam.get_access_key_last_used.return_value = {
+    iam.get_login_profile.return_value = {\n        "LoginProfile": {\n            "CreateDate": datetime(2025, 1, 1, tzinfo=timezone.utc),\n            "PasswordResetRequired": False,\n        }\n    }\n    iam.get_access_key_last_used.return_value = {
         "AccessKeyLastUsed": {"LastUsedDate": datetime(2026, 1, 1, tzinfo=timezone.utc)}
     }
 
@@ -62,7 +62,7 @@ def test_collects_identity_summary_users_mfa_and_access_keys() -> None:
     assert inventory["account_id"] == "123456789012"
     assert inventory["account_summary"]["AccountMFAEnabled"] == 1
     assert inventory["users"] == [{"UserName": "alice"}]
-    assert len(inventory["user_mfa_devices"]["alice"]) == 1
+    assert len(inventory["user_mfa_devices"]["alice"]) == 1\n    assert inventory["user_login_profiles"]["alice"]["PasswordResetRequired"] is False\n    iam.get_login_profile.assert_called_once_with(UserName="alice")
     assert inventory["user_access_keys"]["alice"][0]["LastUsed"] == datetime(
         2026, 1, 1, tzinfo=timezone.utc
     )
