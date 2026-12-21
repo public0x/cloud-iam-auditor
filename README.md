@@ -80,9 +80,10 @@ cloud-iam-auditor --profile security-audit
 cloud-iam-auditor --profile security-audit --format json
 cloud-iam-auditor --profile security-audit --format csv
 cloud-iam-auditor --profile security-audit --format sarif
+cloud-iam-auditor --profile security-audit --all-regions --format json
 ~~~
 
-Optional region override: --region ap-southeast-1.
+Optional region override: `--region ap-southeast-1`. Use `--all-regions` to discover and audit every enabled region in the current AWS partition. Region discovery excludes regions that are not opted in. IAM account-level checks run once; CloudTrail, GuardDuty, AWS Config, Security Hub, and Access Analyzer checks run in each discovered region. The all-region mode requires `ec2:DescribeRegions`.
 
 Exit code 0 means no currently implemented checks reported findings, 1 means findings are present, and 2 means the audit could not complete. A zero exit code does not mean the account is fully secure.
 
@@ -101,6 +102,7 @@ cloud-iam-auditor --profile security-audit --format sarif > audit.sarif
 
 | Service | Actions | Purpose |
 | --- | --- | --- |
+| EC2 | ec2:DescribeRegions | Discover enabled AWS regions for `--all-regions` |
 | STS | sts:GetCallerIdentity | Identify account and caller |
 | IAM | iam:GetAccountSummary, iam:ListUsers, iam:ListMFADevices | Root MFA and user MFA checks |
 | IAM | iam:GetAccountPasswordPolicy | Account password policy settings |

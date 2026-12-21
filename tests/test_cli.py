@@ -17,3 +17,17 @@ def test_format_option_accepts_csv_and_sarif() -> None:
 def test_json_flag_remains_available_as_compatibility_alias() -> None:
     args = build_parser().parse_args(["--json"])
     assert args.json is True
+
+
+
+def test_all_regions_flag_is_available_and_exclusive_with_region() -> None:
+    args = build_parser().parse_args(["--all-regions"])
+    assert args.all_regions is True
+    assert args.region is None
+
+
+def test_region_and_all_regions_cannot_be_used_together() -> None:
+    import pytest
+
+    with pytest.raises(SystemExit):
+        build_parser().parse_args(["--region", "ap-southeast-1", "--all-regions"])
