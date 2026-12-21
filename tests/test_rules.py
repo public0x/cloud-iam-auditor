@@ -121,3 +121,64 @@ def test_recent_or_inactive_keys_are_not_flagged() -> None:
         now=NOW,
     )
     assert findings == []
+
+
+
+def test_reports_console_password_unused_for_more_than_90_days() -> None:
+    findings = evaluate_identity_checks(
+        {
+            "users": [
+                {
+                    "UserName": "alice",
+                    "PasswordLastUsed": NOW - timedelta(days=120),
+                }
+            ],
+            "user_login_profiles": {
+                "alice": {
+                    "CreateDate": NOW - timedelta(days=300),
+                    "PasswordResetRequired": False,
+                }
+            },
+        },
+        now=NOW,
+    )
+
+    assert [finding.rule_id for finding in findings] == ["IAM013"]
+    assert findings[0].severity is Severity.MEDIUM
+    assert findings[0].evidence["days_since_password_last_used"] == 120
+
+
+def test_reports_old_console_password_profile_with_no_recorded_use() -> None:
+    findings = evaluate_identity_checks(
+        {
+            "users": [{"UserName": "alice"}],
+            "user_login_profiles": {
+                "alice": {
+                    "CreateDate": NOW - timedelta(days=120),
+                    "PasswordResetRequired": True,
+                }
+            },
+        },
+        now=NOW,
+    )
+
+    assert [finding.rule_id for finding in findings] == ["IAM013"]
+    assert findings[0].evidence["password_profile_age_days"] == 120
+    assert findings[0].evidence["password_last_used"] is None
+
+
+def test_does_not_report_recent_console_password_or_user_without_profile() -> None:
+    findings = evaluate_identity_checks(
+        {
+            "users": [
+                {"UserName": "alice", "PasswordLastUsed": NOW - timedelta(days=10)},
+                {"UserName": "bob"},
+            ],
+            "user_login_profiles": {
+                "alice": {"CreateDate": NOW - timedelta(days=200)},
+            },
+        },
+        now=NOW,
+    )
+
+    assert findings == []
