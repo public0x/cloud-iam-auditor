@@ -12,6 +12,10 @@ from cloud_iam_auditor import __version__
 from cloud_iam_auditor.aws_collector import collect_iam_inventory
 from cloud_iam_auditor.policy_rules import evaluate_policy_checks
 from cloud_iam_auditor.rules import evaluate_identity_checks
+from cloud_iam_auditor.security_rules import (
+    evaluate_password_policy_checks,
+    evaluate_role_trust_policy_checks,
+)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -63,6 +67,8 @@ def main() -> int:
         inventory = collect_iam_inventory(session)
         findings = evaluate_identity_checks(inventory)
         findings.extend(evaluate_policy_checks(inventory))
+        findings.extend(evaluate_password_policy_checks(inventory))
+        findings.extend(evaluate_role_trust_policy_checks(inventory))
     except (BotoCoreError, ClientError) as exc:
         print(f"AWS audit failed: {exc}", file=sys.stderr)
         return 2

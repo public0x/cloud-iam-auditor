@@ -4,7 +4,7 @@ A read-only AWS Identity and Access Management (IAM) security auditing tool writ
 
 Cloud IAM Auditor identifies potentially risky IAM configurations and provides remediation guidance without changing the audited AWS account.
 
-> Project status: Early development. Current checks cover root-account MFA, IAM-user MFA, active access-key age/usage, and broad identity-policy permissions. It is not a complete AWS security assessment.
+> Project status: Early development. Current checks cover root-account MFA, IAM-user MFA, active access-key age/usage, broad identity-policy permissions, account password policy, and role trust policies. It is not a complete AWS security assessment.
 
 ## Current checks
 
@@ -16,10 +16,12 @@ Cloud IAM Auditor identifies potentially risky IAM configurations and provides r
 | IAM004 | Active access key unused for over 90 days or never used | Medium |
 | IAM005 | IAM user has no MFA device | High |
 | IAM006 | Identity policy uses wildcard actions on all resources | High |
+| IAM007 | Account password policy is absent or weak | High |
+| IAM008 | Role trust policy allows any principal without a condition | High |
 
 Policy analysis covers identity policies attached to IAM users, groups, and roles, including inline policies and default versions of attached managed policies. Checks focus on unconditional Allow statements. Statements with Condition, NotAction, or NotResource are skipped rather than interpreted approximately.
 
-IAM002 identifies Action "*" with Resource "*". IAM006 identifies wildcard action patterns combined with Resource "*", excluding IAM002. These are review signals, not a full simulation of effective AWS permissions. Permission boundaries, session policies, service control policies, resource policies, and explicit denies can change effective access.
+IAM002 identifies Action "*" with Resource "*". IAM006 identifies wildcard action patterns combined with Resource "*", excluding IAM002. IAM007 checks for a configured policy, a minimum length of 14 characters, all four character categories, and prevention of reuse of at least 24 previous passwords. It does not recommend forced periodic rotation by default. IAM008 flags wildcard principals in unconditional Allow statements; trust policies with conditions are skipped for conservative analysis. These are review signals, not a full simulation of effective AWS permissions. Permission boundaries, session policies, service control policies, resource policies, and explicit denies can change effective access.
 
 A missing API permission causes the audit to fail with an AWS error; it is not silently treated as a clean result.
 
@@ -70,6 +72,8 @@ Exit code 0 means no currently implemented checks reported findings, 1 means fin
 | --- | --- | --- |
 | STS | sts:GetCallerIdentity | Identify account and caller |
 | IAM | iam:GetAccountSummary, iam:ListUsers, iam:ListMFADevices | Root MFA and user MFA checks |
+| IAM | iam:GetAccountPasswordPolicy | Account password policy settings |
+| IAM | iam:GetRole | Role trust policy documents |
 | IAM | iam:ListAccessKeys, iam:GetAccessKeyLastUsed | Access-key metadata |
 | IAM | iam:ListGroups, iam:ListRoles | Enumerate groups and roles |
 | IAM | iam:ListAttachedUserPolicies, iam:ListUserPolicies | Enumerate user policies |
@@ -98,7 +102,7 @@ Tests use mocked AWS responses and do not require live AWS credentials.
 - [x] Terminal and JSON reports
 - [x] Administrator-level and wildcard identity-policy analysis
 - [x] Access-key age and last-used analysis
-- [ ] Password policy and role trust-policy checks
+- [x] Password policy and role trust-policy checks
 - [ ] Additional report formats and release packaging
 - [ ] Evaluate other cloud providers after the AWS foundation is reliable
 
