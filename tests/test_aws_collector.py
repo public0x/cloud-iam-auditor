@@ -53,7 +53,13 @@ def test_collects_identity_summary_users_mfa_and_access_keys() -> None:
         return result
 
     iam.get_paginator.side_effect = paginator
-    iam.get_login_profile.return_value = {\n        "LoginProfile": {\n            "CreateDate": datetime(2025, 1, 1, tzinfo=timezone.utc),\n            "PasswordResetRequired": False,\n        }\n    }\n    iam.get_access_key_last_used.return_value = {
+    iam.get_login_profile.return_value = {
+        "LoginProfile": {
+            "CreateDate": datetime(2025, 1, 1, tzinfo=timezone.utc),
+            "PasswordResetRequired": False,
+        }
+    }
+    iam.get_access_key_last_used.return_value = {
         "AccessKeyLastUsed": {"LastUsedDate": datetime(2026, 1, 1, tzinfo=timezone.utc)}
     }
 
