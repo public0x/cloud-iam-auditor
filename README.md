@@ -4,13 +4,15 @@ A read-only AWS Identity and Access Management (IAM) security auditing tool writ
 
 Cloud IAM Auditor is a learning-focused security engineering project that identifies potentially risky IAM configurations, explains why each finding matters, and provides practical remediation guidance without changing the audited AWS account.
 
-> **Project status:** Early development. The first runnable milestone currently checks root-account MFA and IAM-user MFA only. It is not a complete AWS security assessment.
+> **Project status:** Early development. The current milestone checks root-account MFA, IAM-user MFA, and active IAM access-key age/usage. It is not a complete AWS security assessment.
 
 ## Current checks
 
 | Rule ID | Check | Severity |
 | --- | --- | --- |
 | IAM001 | Root account MFA is not enabled | Critical |
+| IAM003 | Active access key older than 90 days | Medium |
+| IAM004 | Active access key unused for over 90 days or never used | Medium |
 | IAM005 | IAM user has no MFA device | High |
 
 Checks are added incrementally. Findings are based only on data returned by the read-only APIs used in this release. A missing API permission causes the audit to fail with an AWS error; it is not silently treated as a clean result.
@@ -94,6 +96,8 @@ The current checks require these read-only actions:
 | IAM | `iam:GetAccountSummary` | Read root-account MFA status |
 | IAM | `iam:ListUsers` | Enumerate IAM users |
 | IAM | `iam:ListMFADevices` | Check MFA devices for each user |
+| IAM | `iam:ListAccessKeys` | Enumerate access keys for each user |
+| IAM | `iam:GetAccessKeyLastUsed` | Read last-used metadata for active access keys |
 
 No create, update, attach, detach, delete, or remediation actions are used. The tool does not attempt exploitation, privilege escalation, or credential validation.
 
@@ -114,7 +118,7 @@ Tests use mocked AWS responses and do not require an AWS account or live credent
 - [x] Root MFA and IAM-user MFA checks
 - [x] Initial terminal and JSON reports
 - [ ] Administrator-level access and wildcard policy analysis
-- [ ] Access-key age and last-used analysis
+- [x] Access-key age and last-used analysis
 - [ ] Password policy and role trust-policy checks
 - [ ] Additional report formats and release packaging
 - [ ] Evaluate other cloud providers after the AWS foundation is reliable
