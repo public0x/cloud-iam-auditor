@@ -132,7 +132,7 @@ Tests use mocked AWS responses and do not require live AWS credentials.
 - [x] Regional Security Hub enablement and standards subscription checks
 - [x] Regional IAM Access Analyzer external-access findings
 - [ ] Additional report formats and release packaging
-- [ ] Evaluate other cloud providers after the AWS foundation is reliable
+- [x] Evaluate Google Cloud and Microsoft Azure; implementation is a separate follow-on phase ([evaluation](docs/MULTI_CLOUD_EVALUATION.md))
 
 ## Safety
 
