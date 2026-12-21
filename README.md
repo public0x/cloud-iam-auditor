@@ -2,69 +2,123 @@
 
 A read-only AWS Identity and Access Management (IAM) security auditing tool written in Python.
 
-Cloud IAM Auditor is being developed as a learning-focused security engineering project. Its goal is to identify potentially risky IAM configurations, explain why each finding matters, and provide practical remediation guidance without changing the audited AWS account.
+Cloud IAM Auditor is a learning-focused security engineering project that identifies potentially risky IAM configurations, explains why each finding matters, and provides practical remediation guidance without changing the audited AWS account.
 
-> **Project status:** Early development. Detection coverage, AWS API permissions, and output formats are not yet complete. Do not use this project as a substitute for a professional cloud security assessment.
+> **Project status:** Early development. The first runnable milestone currently checks root-account MFA and IAM-user MFA only. It is not a complete AWS security assessment.
 
-## Design principles
+## Current checks
 
-- **Read-only by design:** the auditor must never create, update, or delete AWS resources or IAM policies.
-- **Least privilege:** document the exact read-only AWS API actions required for each audit.
-- **No credential handling:** use the standard AWS credential provider chain (for example, an AWS CLI profile or an attached role). Never ask users to paste access keys into the tool.
-- **Explainable findings:** every finding should include a stable rule ID, severity, affected resource, evidence, rationale, and remediation guidance.
-- **Test without an AWS account:** use mocked AWS API responses for unit tests and CI.
-- **No automatic remediation:** the tool reports findings; the account owner decides and performs any changes.
-
-## Planned initial checks
-
-| Rule ID | Check | Risk |
+| Rule ID | Check | Severity |
 | --- | --- | --- |
-| IAM001 | Root account MFA status | Root account without MFA |
-| IAM002 | Administrator-level access | Excessive privileges |
-| IAM003 | Long-lived access keys | Keys that may need rotation |
-| IAM004 | Inactive access keys | Unused credentials |
-| IAM005 | IAM users without MFA | Weak authentication posture |
-| IAM006 | Wildcard policy permissions | Overly broad access |
-| IAM007 | Password policy weaknesses | Weak console password requirements |
-| IAM008 | Broad role trust policies | Unintended role assumption |
+| IAM001 | Root account MFA is not enabled | Critical |
+| IAM005 | IAM user has no MFA device | High |
 
-Rules will be implemented and documented incrementally. A check may be reported as unsupported or unavailable when the current credentials do not permit the required read-only API call.
+Checks are added incrementally. Findings are based only on data returned by the read-only APIs used in this release. A missing API permission causes the audit to fail with an AWS error; it is not silently treated as a clean result.
 
-## Planned architecture
+## Requirements
 
-```text
-AWS account
-    |
-    v
-Boto3 read-only collector
-    |
-    v
-Normalized IAM inventory
-    |
-    v
-Rule engine
-    |
-    v
-Finding model
-    |
-    +----> Terminal report
-    |
-    +----> JSON report
+- Python 3.10 or newer
+- An AWS account you own or are explicitly authorized to assess
+- AWS credentials configured through the standard AWS credential provider chain (AWS CLI profile, environment-based role, or attached role)
+
+Never paste access keys into the application or commit credentials to the repository.
+
+## Installation
+
+Clone the repository and install it in editable mode:
+
+```bash
+git clone https://github.com/public0x/cloud-iam-auditor.git
+cd cloud-iam-auditor
+python -m venv .venv
 ```
 
-## Development roadmap
+Activate the virtual environment, then install:
 
-1. Establish project structure, configuration, and finding schema.
-2. Implement AWS identity verification and read-only IAM collection.
-3. Add focused detection rules with mocked unit tests.
-4. Add terminal and JSON reporting.
-5. Add CI, security checks, documentation, and release packaging.
-6. Evaluate optional support for additional cloud providers only after the AWS foundation is reliable.
+```bash
+# Windows PowerShell
+.venv\Scripts\Activate.ps1
+python -m pip install -e .
+```
+
+```bash
+# Linux / macOS
+source .venv/bin/activate
+python -m pip install -e .
+```
+
+## Configure AWS credentials
+
+Use an existing AWS CLI profile or an attached role. For example:
+
+```bash
+aws configure --profile security-audit
+aws sts get-caller-identity --profile security-audit
+```
+
+The auditor does not collect or store credential values. It uses Boto3's standard credential resolution.
+
+## Run an audit
+
+```bash
+cloud-iam-auditor --profile security-audit
+```
+
+Or use the Python module entry point:
+
+```bash
+python -m cloud_iam_auditor --profile security-audit
+```
+
+Generate JSON output:
+
+```bash
+cloud-iam-auditor --profile security-audit --json
+```
+
+Optional AWS region override:
+
+```bash
+cloud-iam-auditor --profile security-audit --region ap-southeast-1
+```
+
+The CLI returns exit code `0` when no implemented checks report findings, `1` when findings are present, and `2` when the audit cannot complete. A zero exit code does **not** mean the account is fully secure; it means only that the currently implemented checks did not report findings.
+
+## Read-only IAM permissions
+
+The current checks require these read-only actions:
+
+| Service | Action | Purpose |
+| --- | --- | --- |
+| STS | `sts:GetCallerIdentity` | Identify the AWS account and caller |
+| IAM | `iam:GetAccountSummary` | Read root-account MFA status |
+| IAM | `iam:ListUsers` | Enumerate IAM users |
+| IAM | `iam:ListMFADevices` | Check MFA devices for each user |
+
+No create, update, attach, detach, delete, or remediation actions are used. The tool does not attempt exploitation, privilege escalation, or credential validation.
+
+## Development and tests
+
+```bash
+python -m pip install -e ".[dev]"
+pytest
+ruff check .
+```
+
+Tests use mocked AWS responses and do not require an AWS account or live credentials.
+
+## Roadmap
+
+- [x] Project structure, finding schema, CLI foundation, and CI
+- [x] AWS caller identity and initial read-only IAM collection
+- [x] Root MFA and IAM-user MFA checks
+- [x] Initial terminal and JSON reports
+- [ ] Administrator-level access and wildcard policy analysis
+- [ ] Access-key age and last-used analysis
+- [ ] Password policy and role trust-policy checks
+- [ ] Additional report formats and release packaging
+- [ ] Evaluate other cloud providers after the AWS foundation is reliable
 
 ## Safety and authorization
 
-Only run the auditor against AWS accounts you own or are explicitly authorized to assess. Review the required IAM permissions before use. The tool is intended to use read-only API operations; it must not attempt exploitation, privilege escalation, credential validation, or automated remediation.
-
-## Current status
-
-This repository is an early-stage project. Installation instructions and runnable commands will be added after the first implementation milestone.
+Only run the auditor against AWS accounts you own or are explicitly authorized to assess. Review the required IAM permissions before use. Findings are informational security guidance; validate them against your environment before making changes. The tool never performs automatic remediation.
