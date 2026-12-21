@@ -131,7 +131,9 @@ def evaluate_identity_checks(
                 continue
             evidence = {
                 "days_since_password_last_used": unused_days,
-                "password_profile_created": profile.get("CreateDate"),
+                "password_profile_created": profile["CreateDate"].isoformat()
+                if isinstance(profile.get("CreateDate"), datetime)
+                else None,
                 "password_reset_required": profile.get("PasswordResetRequired", False),
             }
             description = (
