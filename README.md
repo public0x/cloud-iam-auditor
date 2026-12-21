@@ -25,7 +25,9 @@ Cloud IAM Auditor identifies potentially risky IAM configurations and provides r
 | CT001 | No CloudTrail trail is visible in the audited region | High |
 | CT002 | No multi-region CloudTrail trail is visible | High |
 | CT003 | CloudTrail logging is not enabled | High |
-| CT004 | CloudTrail log file validation is disabled | Medium |\n| GD001 | No GuardDuty detector is configured in the audited region | High |\n| GD002 | GuardDuty detector is not enabled | High |
+| CT004 | CloudTrail log file validation is disabled | Medium |
+| GD001 | No GuardDuty detector is configured in the audited region | High |
+| GD002 | GuardDuty detector is not enabled | High |
 
 Policy analysis covers identity policies attached to IAM users, groups, and roles, including inline policies and default versions of attached managed policies. Checks focus on unconditional Allow statements. Statements with Condition, NotAction, or NotResource are skipped rather than interpreted approximately.
 
@@ -89,7 +91,8 @@ Exit code 0 means no currently implemented checks reported findings, 1 means fin
 | IAM | iam:ListAttachedRolePolicies, iam:ListRolePolicies | Enumerate role policies |
 | IAM | iam:GetUserPolicy, iam:GetGroupPolicy, iam:GetRolePolicy | Read inline policy documents |
 | IAM | iam:GetPolicy, iam:GetPolicyVersion | Read attached managed policy documents |
-| CloudTrail | cloudtrail:DescribeTrails, cloudtrail:GetTrailStatus | Inspect trails and logging status in the selected region |\n| GuardDuty | guardduty:ListDetectors, guardduty:GetDetector | Inspect detector presence and enabled state in the selected region |
+| CloudTrail | cloudtrail:DescribeTrails, cloudtrail:GetTrailStatus | Inspect trails and logging status in the selected region |
+| GuardDuty | guardduty:ListDetectors, guardduty:GetDetector | Inspect detector presence and enabled state in the selected region |
 
 No create, update, attach, detach, delete, or remediation actions are used. The tool does not attempt exploitation, privilege escalation, or credential validation.
 
@@ -112,7 +115,8 @@ Tests use mocked AWS responses and do not require live AWS credentials.
 - [x] Administrator-level and wildcard identity-policy analysis
 - [x] Access-key age and last-used analysis
 - [x] Password policy and role trust-policy checks
-- [x] Regional CloudTrail trail, logging, and log-file validation checks\n- [x] Regional GuardDuty detector presence and enabled-state checks
+- [x] Regional CloudTrail trail, logging, and log-file validation checks
+- [x] Regional GuardDuty detector presence and enabled-state checks
 - [ ] Additional report formats and release packaging
 - [ ] Evaluate other cloud providers after the AWS foundation is reliable
 
