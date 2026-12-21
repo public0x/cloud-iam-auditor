@@ -21,7 +21,8 @@ Cloud IAM Auditor identifies potentially risky IAM configurations and provides r
 | IAM009 | Broad IAM policy modification permissions on all resources | High |
 | IAM010 | iam:PassRole is allowed on all resources | High |
 | IAM011 | Root account has access keys | Critical |
-| IAM012 | Root account has signing certificates | High |\n| IAM013 | IAM console password unused for over 90 days or no recorded use | Medium |
+| IAM012 | Root account has signing certificates | High |
+| IAM013 | IAM console password unused for over 90 days or no recorded use | Medium |
 | CT001 | No CloudTrail trail is visible in the audited region | High |
 | CT002 | No multi-region CloudTrail trail is visible | High |
 | CT003 | CloudTrail logging is not enabled | High |
