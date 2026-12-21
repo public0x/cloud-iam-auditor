@@ -133,6 +133,7 @@ def test_reports_console_password_unused_for_more_than_90_days() -> None:
                     "PasswordLastUsed": NOW - timedelta(days=120),
                 }
             ],
+            "user_mfa_devices": {"alice": [{"SerialNumber": "mfa-alice"}]},
             "user_login_profiles": {
                 "alice": {
                     "CreateDate": NOW - timedelta(days=300),
@@ -152,6 +153,7 @@ def test_reports_old_console_password_profile_with_no_recorded_use() -> None:
     findings = evaluate_identity_checks(
         {
             "users": [{"UserName": "alice"}],
+            "user_mfa_devices": {"alice": [{"SerialNumber": "mfa-alice"}]},
             "user_login_profiles": {
                 "alice": {
                     "CreateDate": NOW - timedelta(days=120),
@@ -174,6 +176,10 @@ def test_does_not_report_recent_console_password_or_user_without_profile() -> No
                 {"UserName": "alice", "PasswordLastUsed": NOW - timedelta(days=10)},
                 {"UserName": "bob"},
             ],
+            "user_mfa_devices": {
+                "alice": [{"SerialNumber": "mfa-alice"}],
+                "bob": [{"SerialNumber": "mfa-bob"}],
+            },
             "user_login_profiles": {
                 "alice": {"CreateDate": NOW - timedelta(days=200)},
             },
